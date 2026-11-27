@@ -61,6 +61,15 @@ opentina_docker_opts() {
 		--security-opt seccomp=unconfined
 	)
 
+	if [ -n "${OPENTINA_CHROMIUM_DEB_URL+x}" ]; then
+		export OPENTINA_CHROMIUM_DEB_URL
+		docker_opts+=( -e OPENTINA_CHROMIUM_DEB_URL )
+	fi
+	if [ -n "${OPENTINA_CHROMIUM_DEB_SHA256+x}" ]; then
+		export OPENTINA_CHROMIUM_DEB_SHA256
+		docker_opts+=( -e OPENTINA_CHROMIUM_DEB_SHA256 )
+	fi
+
 	if [ -n "${SSH_AUTH_SOCK:-}" ] && [ -S "$SSH_AUTH_SOCK" ]; then
 		docker_opts+=( -v "$SSH_AUTH_SOCK:$SSH_AUTH_SOCK" -e "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" )
 	fi
