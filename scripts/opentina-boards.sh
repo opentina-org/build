@@ -96,6 +96,20 @@ opentina_dirs_stamp() {
 	opentina_files_stamp "${found[@]}"
 }
 
+# Digest of optional OPENTINA_CHROMIUM_DEB_* overrides (set-bit + length + value)
+# so presigned URLs are never written to .done.* and unset never collides with
+# any literal value.
+opentina_chromium_override_stamp() {
+	local u_set="${OPENTINA_CHROMIUM_DEB_URL+1}"
+	local u_val="${OPENTINA_CHROMIUM_DEB_URL-}"
+	local s_set="${OPENTINA_CHROMIUM_DEB_SHA256+1}"
+	local s_val="${OPENTINA_CHROMIUM_DEB_SHA256-}"
+	printf '%s:%s:%s\n%s:%s:%s\n' \
+		"$u_set" "${#u_val}" "$u_val" \
+		"$s_set" "${#s_val}" "$s_val" |
+		sha256sum | awk '{print substr($1,1,16)}'
+}
+
 # Inputs that affect a given build component. Printed as "key=value" lines.
 # Includes both sources/ trees and the build-repo recipes/config that drive them.
 opentina_component_stamp() {
@@ -157,6 +171,9 @@ opentina_component_stamp() {
 			"$common/install-powervr-firmware.sh" \
 			"$board/config")"
 		printf 'profile=%s\n' "${OPENTINA_UBUNTU_PROFILE:-lite}"
+		if [ "${OPENTINA_UBUNTU_PROFILE:-lite}" = desktop ] && [ "${UBUNTU_ARCH:-arm64}" = arm64 ]; then
+			printf 'chromium=%s\n' "$(opentina_chromium_override_stamp)"
+		fi
 		;;
 	debian)
 		printf 'src=%s\n' "$(opentina_git_tree_stamp "$sdk/debian")"
@@ -166,6 +183,9 @@ opentina_component_stamp() {
 			"$common/install-powervr-firmware.sh" \
 			"$board/config")"
 		printf 'profile=%s\n' "${OPENTINA_DEBIAN_PROFILE:-lite}"
+		if [ "${OPENTINA_DEBIAN_PROFILE:-lite}" = desktop ] && [ "${DEBIAN_ARCH:-arm64}" = arm64 ]; then
+			printf 'chromium=%s\n' "$(opentina_chromium_override_stamp)"
+		fi
 		;;
 	yocto)
 		printf 'src=%s\n' "$(opentina_git_tree_stamp "$sdk/meta-opentina")"
