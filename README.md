@@ -114,6 +114,7 @@ OP-TEE 为**整项目可选**（默认开）。开启时启动链：`BROM → bo
 - **板上验证**（仅 OP-TEE 开启）：`xtest`（回归；首次建议 `xtest -l` 看用例），以及 `optee_example_hello_world` 等。
 - **仅构建 rootfs**：`./build.sh <BOARD> build br2`（需已 `init` 克隆 `sources/buildroot`）。
 - **分区**：`configs/*/partitions.cfg` 中 **`partition root`** 使用镜像 **`rootfs.ext2`**，起始偏移 **`148M`**（紧接 128 MiB 的 `boot` 分区之后）。若板卡上块设备节点与 `mmcblk0p4` 不一致，请同步修改板级 **`EXTLINUX_ROOT`**（见下节）。
+- 打包 `sdcard.img` 时，`image` 组件为根分区保留至少 2048 MiB。若 `rootfs.ext2` 超过此大小，构建脚本将文件的逻辑长度向上取整到整 MiB 作为分区大小。文件系统本身的大小保持不变。安装构建依赖后，可运行 `python3 tests/root-partition.py` 验证两块板的分区布局。
 
 ---
 
