@@ -893,6 +893,16 @@ build_image() {
 	rm -rf "$outDir/tmp"
 	cp "$sdkRoot/awbin/bin/a733/$boardName/boot0_sdcard.fex" boot0.fex
 
+	# Keep the 2 GiB root slot for small images. Use the logical length
+	# of sparse files and round up to a whole MiB for larger images.
+	local rootfs_bytes rootfs_mib mib=$((1024 * 1024))
+	rootfs_bytes=$(stat -Lc %s rootfs.ext2) || error "Cannot size rootfs.ext2"
+	rootfs_mib=$(( (rootfs_bytes + mib - 1) / mib ))
+	if (( rootfs_mib < 2048 )); then
+		rootfs_mib=2048
+	fi
+	local -x OPENTINA_ROOT_PARTITION_SIZE="${rootfs_mib}M"
+
 	# genimage on host (default) or, when missing, inside the opentina build
 	# env image (auto-built from docker/Dockerfile). Keeps a fresh host that
 	# only has docker + cross-gcc able to finish the chain end-to-end.
@@ -908,6 +918,7 @@ build_image() {
 		fi
 		echo "==> host lacks genimage; running it inside $img"
 		docker run --rm \
+			-e OPENTINA_ROOT_PARTITION_SIZE \
 			-v "$OPENTINA_BUILD_ROOT:$OPENTINA_BUILD_ROOT" \
 			-v "$sdkRoot:$sdkRoot" \
 			-w "$outDir" \
