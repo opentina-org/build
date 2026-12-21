@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Composite the 18-second VP8 clip over a static 960x540 layout.
+set -eu
+
+if [ "$#" -ne 2 ] || [ ! -f "$1" ] || [ ! -f "$2" ]; then
+    echo "Usage: opentina-a7a-video layout.png clip.webm" >&2
+    exit 2
+fi
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/opentina-hmi}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
+exec gst-launch-1.0 -v compositor name=mix background=black \
+    sink_0::zorder=0 sink_1::zorder=1 sink_1::xpos=32 sink_1::ypos=118 \
+    ! video/x-raw,format=I420,width=960,height=540,framerate=15/1 \
+    ! videoconvert ! videoscale ! video/x-raw,format=BGRx,width=1920,height=1080 \
+    ! fpsdisplaysink video-sink=waylandsink text-overlay=false sync=true \
+    filesrc location="$1" ! pngdec ! videoconvert ! video/x-raw,format=I420 \
+    ! imagefreeze num-buffers=270 ! video/x-raw,framerate=15/1 ! queue ! mix.sink_0 \
+    filesrc location="$2" ! matroskademux ! vp8dec ! queue ! mix.sink_1
