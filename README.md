@@ -167,6 +167,7 @@ OP-TEE 为**整项目可选**（默认开）。开启时启动链：`BROM → bo
   OPENTINA_OEM_DIR=/path/to/oem ./build.sh <BOARD> debian build debian
   ```
 
+- [A7A 图形配置与回归测试](examples/a7a-graphics/README.md) 提供可选的看板、X11 和视频配置，以及离线 WebGL 2 测试页。
 - **回归测试**：`tests/oem/build-test-debs.sh` 生成两套样例 bundle（`good/` 依赖可解；`broken/` 故意 `Depends: nonexistent-…`），用于验证 happy-path 安装 + fail-fast 行为。详见 `sources/debian/readme.md` 与 `sources/ubuntu/readme.md` 中对应章节。
 
 ---
