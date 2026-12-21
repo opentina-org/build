@@ -96,18 +96,19 @@ opentina_dirs_stamp() {
 	opentina_files_stamp "${found[@]}"
 }
 
-# Digest of optional OPENTINA_CHROMIUM_DEB_* overrides (set-bit + length + value)
-# so presigned URLs are never written to .done.* and unset never collides with
-# any literal value.
-opentina_chromium_override_stamp() {
-	local u_set="${OPENTINA_CHROMIUM_DEB_URL+1}"
-	local u_val="${OPENTINA_CHROMIUM_DEB_URL-}"
-	local s_set="${OPENTINA_CHROMIUM_DEB_SHA256+1}"
-	local s_val="${OPENTINA_CHROMIUM_DEB_SHA256-}"
-	printf '%s:%s:%s\n%s:%s:%s\n' \
-		"$u_set" "${#u_val}" "$u_val" \
-		"$s_set" "${#s_val}" "$s_val" |
-		sha256sum | awk '{print substr($1,1,16)}'
+# Hash the set flag and length to distinguish unset and empty values.
+# Never put a download URL in .done files.
+opentina_override_stamp() {
+	local name value
+	for name in "$@"; do
+		value="${!name-}"
+		printf '%s:%s:%s\n' "${!name+1}" "${#value}" "$value"
+	done | sha256sum | awk '{print substr($1,1,16)}'
+}
+
+opentina_desktop_overrides() {
+	printf 'chromium=%s\n' "$(opentina_override_stamp OPENTINA_CHROMIUM_DEB_URL OPENTINA_CHROMIUM_DEB_SHA256)"
+	printf 'mesa=%s\n' "$(opentina_override_stamp OPENTINA_MESA_DEBS_TAR_URL OPENTINA_MESA_DEBS_TAR_SHA256)"
 }
 
 # Inputs that affect a given build component. Printed as "key=value" lines.
@@ -172,7 +173,7 @@ opentina_component_stamp() {
 			"$board/config")"
 		printf 'profile=%s\n' "${OPENTINA_UBUNTU_PROFILE:-lite}"
 		if [ "${OPENTINA_UBUNTU_PROFILE:-lite}" = desktop ] && [ "${UBUNTU_ARCH:-arm64}" = arm64 ]; then
-			printf 'chromium=%s\n' "$(opentina_chromium_override_stamp)"
+			opentina_desktop_overrides
 		fi
 		;;
 	debian)
@@ -184,7 +185,7 @@ opentina_component_stamp() {
 			"$board/config")"
 		printf 'profile=%s\n' "${OPENTINA_DEBIAN_PROFILE:-lite}"
 		if [ "${OPENTINA_DEBIAN_PROFILE:-lite}" = desktop ] && [ "${DEBIAN_ARCH:-arm64}" = arm64 ]; then
-			printf 'chromium=%s\n' "$(opentina_chromium_override_stamp)"
+			opentina_desktop_overrides
 		fi
 		;;
 	yocto)
