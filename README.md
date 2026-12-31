@@ -4,6 +4,12 @@
 
 ---
 
+## A733 桌面的可选 Mesa 归档
+
+Debian 13 和 Ubuntu 24.04 的 arm64 桌面构建可以使用对应发行版的裁剪包。该选项要求 Buildx 和支持 Mesa 参数的 rootfs 脚本。构建脚本将板名传给 rootfs 脚本。支持的板名为 `radxa_a7a` 和 `demo_aiot_a733_v3`。
+
+同时设置 `OPENTINA_MESA_DEBS_TAR_URL` 和 `OPENTINA_MESA_DEBS_TAR_SHA256`。地址可以使用 HTTPS 或 `file:///` 绝对路径。容器构建时，本地归档须位于容器可见的目录中。摘要为归档的 64 位十六进制 SHA-256。更改地址或摘要会使桌面构建缓存失效。省略这两个变量时，构建沿用原有的 Mesa 配置。
+
 ## 前置条件
 
 **宿主机（默认）**
