@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Limit ANGLE and readback settings to a local page in a temporary profile.
+set -eu
+
+if [ "$#" -gt 1 ] || [ -z "${DISPLAY:-}" ] || [ "$(id -u)" -eq 0 ]; then
+    echo "Run opentina-a7a-x11 [page.html] as the X11 session user." >&2
+    exit 2
+fi
+page=$(realpath -e -- "${1:-/usr/local/share/opentina/xfb.html}")
+if [ ! -f "$page" ] || [ ! -r "$page" ]; then
+    echo "Expected a readable local page." >&2
+    exit 2
+fi
+export PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+profile=$(mktemp -d)
+trap 'rm -rf -- "$profile"' EXIT
+chromium --no-first-run --no-default-browser-check --disable-background-networking \
+    --disable-dev-shm-usage --ozone-platform=x11 --enable-features=UseOzonePlatform \
+    --user-data-dir="$profile" --window-size=1420,820 --window-position=130,74 \
+    --use-angle=gles-egl --disable-gpu-compositing "$page"
